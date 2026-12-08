@@ -27,4 +27,167 @@ section{background:var(--card);border:1px solid var(--line);border-radius:10px;p
 h2{font-size:1.05rem;margin:0 0 10px}
 textarea{width:100%;height:84px;font:12px/1.4 ui-monospace,Consolas,monospace;direction:ltr;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;margin-bottom:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
-.hide{displa
+.hide{display:none}
+.drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;cursor:pointer;color:var(--mute)}
+.drop:hover{border-color:var(--acc)}
+.drop input{display:none}
+input[type=number],select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+input[type=number]{width:110px}
+.t{border-top:1px solid var(--line);padding:10px 0}
+.t b{word-break:break-all;font-weight:600}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:6px 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.t small{color:var(--mute)}
+a.dl{display:inline-block;margin-top:4px;color:var(--acc);font-weight:600}
+.err{color:#c0392b}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>نقل ملفات مباشر</h1>
+<p>الملف بيروح من جهاز لجهاز على نفس الواي فاي، من غير ما يترفع على أي سيرفر. بيتقسم لأجزاء صغيرة أثناء النقل وبيتجمّع عند الجهاز التاني.</p>
+
+<div class="link" id="link"><span class="node"></span><span class="wire"></span><span class="node"></span></div>
+<div class="lab" id="st">لسه مفيش اتصال. اختاري دور الجهاز ده.</div>
+
+<div id="setup">
+<div class="tabs">
+<button id="tH" class="a">أنا أبدأ الاتصال</button>
+<button id="tG">أنا أنضم بكود</button>
+</div>
+
+<section id="pH">
+<h2>الجهاز الأول</h2>
+<button class="p" id="mkOffer">إنشاء كود الاتصال</button>
+<div id="hStep" class="hide" style="margin-top:12px">
+<p>انسخي الكود وابعتيه للجهاز التاني (واتساب أو أي شات)، وبعدين الصقي كود الرد هنا.</p>
+<textarea id="offerOut" readonly></textarea>
+<div class="row" style="margin-bottom:12px"><button id="cpOffer">نسخ الكود</button></div>
+<textarea id="answerIn" placeholder="الصقي كود الرد هنا"></textarea>
+<button class="p" id="connect">اتصال</button>
+</div>
+</section>
+
+<section id="pG" class="hide">
+<h2>الجهاز التاني</h2>
+<p>الصقي الكود اللي جالك من الجهاز الأول.</p>
+<textarea id="offerIn" placeholder="الصقي كود الاتصال هنا"></textarea>
+<button class="p" id="mkAnswer">إنشاء كود الرد</button>
+<div id="gStep" class="hide" style="margin-top:12px">
+<p>انسخي كود الرد وابعتيه للجهاز الأول. الاتصال هيبدأ لوحده.</p>
+<textarea id="answerOut" readonly></textarea>
+<button id="cpAnswer">نسخ الكود</button>
+</div>
+</section>
+</div>
+
+<section id="xfer" class="hide">
+<h2>إرسال ملفات</h2>
+<div class="row" style="align-items:center;margin-bottom:10px"><label for="psz">حجم الجزء</label><input id="psz" type="number" min="0.001" step="any" value="4"><select id="pun" aria-label="الوحدة"><option value="0.125">Bit (بت)</option><option value="1">Byte (بايت)</option><option value="1024">KB (كيلوبايت)</option><option value="1048576" selected>MB (ميجابايت)</option><option value="1073741824">GB (جيجابايت)</option><option value="1099511627776">TB (تيرابايت)</option></select></div>
+<label style="display:block;margin-bottom:8px"><input type="checkbox" id="mg" checked> دمج الأجزاء تلقائياً عند المستقبل</label>
+<p style="font-size:.85rem">لو حجم الجزء أكبر من الملف، الملف بيروح قطعة واحدة. لو لغيتي الدمج، المستقبل بيحفظ كل جزء لوحده بامتداد .001 و.002. الحد الأقصى 20000 جزء للملف مع الدمج، و500 من غير دمج.</p>
+<label class="drop"><input type="file" id="files" multiple>دوسي هنا واختاري ملف أو أكتر. الإرسال والاستقبال شغالين من الجهازين.</label>
+</section>
+<section id="log" class="hide"><h2>النقل</h2><div id="list"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const CH=65536, HI=4e6;
+let pc,dc,rx=null;
+const cfg={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+const enc=d=>btoa(JSON.stringify({type:d.type,sdp:d.sdp}));
+const dec=s=>JSON.parse(atob(s.replace(/\s+/g,'')));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function setSt(t,cls,err){$('st').textContent=t;$('st').className='lab'+(err?' err':'');$('link').className='link '+(cls||'')}
+function fmt(n){return n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function gathered(){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,4000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})})}
+function mk(){
+  if(typeof RTCPeerConnection!=='function')throw new Error('المتصفح ده مش بيدعم الاتصال المباشر. جرّبي كروم أو سفاري حديث.');
+  pc=new RTCPeerConnection(cfg);
+  pc.onconnectionstatechange=()=>{const s=pc.connectionState;
+    if(s==='failed')setSt('الاتصال فشل. تأكدي إن الجهازين على نفس الواي فاي وجرّبي كود جديد.','',true);
+    if(s==='disconnected'||s==='closed')setSt('الاتصال اتقطع.','',true)};
+}
+function chan(){
+  dc.binaryType='arraybuffer';
+  dc.onopen=()=>{setSt('متصل. اختاري الملفات وابعتيها.','on');$('setup').classList.add('hide');$('xfer').classList.remove('hide');$('log').classList.remove('hide')};
+  dc.onmessage=onMsg;
+}
+function tab(h){$('pH').classList.toggle('hide',!h);$('pG').classList.toggle('hide',h);$('tH').classList.toggle('a',h);$('tG').classList.toggle('a',!h)}
+$('tH').onclick=()=>tab(true);$('tG').onclick=()=>tab(false);
+async function copy(id,btn){const el=$(id);try{await navigator.clipboard.writeText(el.value);btn.textContent='اتنسخ'}catch(e){el.select();btn.textContent='حددت الكود، انسخيه يدوياً'}}
+$('cpOffer').onclick=e=>copy('offerOut',e.target);
+$('cpAnswer').onclick=e=>copy('answerOut',e.target);
+
+$('mkOffer').onclick=async()=>{
+  try{mk();dc=pc.createDataChannel('f');chan();setSt('بجهّز الكود…','wait');
+    await pc.setLocalDescription(await pc.createOffer());await gathered();
+    $('offerOut').value=enc(pc.localDescription);$('hStep').classList.remove('hide');
+    setSt('ابعتي الكود للجهاز التاني واستني كود الرد.','wait')}
+  catch(e){setSt('مقدرتش أجهّز الكود: '+e.message,'',true)}
+};
+$('connect').onclick=async()=>{
+  try{await pc.setRemoteDescription(dec($('answerIn').value));setSt('بتصل…','wait')}
+  catch(e){setSt('كود الرد مش صحيح. انسخيه كامل وجرّبي تاني.','',true)}
+};
+$('mkAnswer').onclick=async()=>{
+  try{mk();pc.ondatachannel=e=>{dc=e.channel;chan()};
+    await pc.setRemoteDescription(dec($('offerIn').value));
+    await pc.setLocalDescription(await pc.createAnswer());await gathered();
+    $('answerOut').value=enc(pc.localDescription);$('gStep').classList.remove('hide');
+    setSt('ابعتي كود الرد للجهاز الأول.','wait')}
+  catch(e){setSt('كود الاتصال مش صحيح. انسخيه كامل وجرّبي تاني.','',true)}
+};
+
+function row(name,size,dir){
+  const d=document.createElement('div');d.className='t';
+  d.innerHTML='<b></b><div class="bar"><i></i></div><small></small><div class="o"></div>';
+  d.querySelector('b').textContent=dir+': '+name;
+  $('list').prepend(d);
+  const bar=d.querySelector('i'),sm=d.querySelector('small'),t0=performance.now();let last=0;
+  return{d,up(done,force){const n=performance.now();if(!force&&n-last<120)return;last=n;
+    bar.style.width=(size?done/size*100:100)+'%';
+    const sp=done/Math.max(.001,(n-t0)/1000);
+    sm.textContent=fmt(done)+' من '+fmt(size)+(done<size?' · '+fmt(sp)+'/ث':'')}}
+}
+function dlink(blob,name,label){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.className='dl';a.textContent=label;a.style.marginInlineEnd='14px';return a}
+function onMsg(e){
+  if(typeof e.data==='string'){
+    const m=JSON.parse(e.data);
+    if(m.t==='meta'){rx={name:m.name,size:m.size,merge:m.merge,got:0,blobs:[],cur:null,r:row(m.name,m.size,'استقبال')}}
+    else if(m.t==='part'&&rx){rx.cur={len:m.len,got:0,fr:[]};if(!m.len){rx.blobs.push(new Blob([]));rx.cur=null}}
+    else if(m.t==='end'&&rx){
+      rx.r.up(rx.size,true);const o=rx.r.d.querySelector('.o');
+      if(rx.merge)o.appendChild(dlink(new Blob(rx.blobs),rx.name,'حفظ الملف'));
+      else rx.blobs.forEach((b,i)=>o.appendChild(dlink(b,rx.name+'.'+String(i+1).padStart(3,'0'),'جزء '+(i+1))));
+      rx=null}
+  }else if(rx&&rx.cur){const c=rx.cur;c.fr.push(e.data);c.got+=e.data.byteLength;rx.got+=e.data.byteLength;
+    if(c.got>=c.len){rx.blobs.push(new Blob(c.fr));rx.cur=null}rx.r.up(rx.got)}
+}
+$('files').onchange=async e=>{
+  const fs=[...e.target.files];e.target.value='';
+  const partB=Math.max(1,Math.ceil((+$('psz').value||1)*(+$('pun').value))),merge=$('mg').checked;
+  for(const f of fs){
+    if(!dc||dc.readyState!=='open'){setSt('الاتصال اتقطع.','',true);return}
+    const np=Math.max(1,Math.ceil(f.size/partB));
+    if(np>(merge?20000:500)){setSt('عدد الأجزاء ('+np+') كبير على '+f.name+'. كبّري حجم الجزء.','',true);continue}
+    setSt('متصل. اختاري الملفات وابعتيها.','on');
+    const r=row(f.name,f.size,'إرسال ('+np+' جزء)');
+    dc.send(JSON.stringify({t:'meta',name:f.name,size:f.size,merge}));
+    let sent=0;
+    for(let p=0;p<np;p++){
+      const start=p*partB,len=Math.min(partB,f.size-start);
+      dc.send(JSON.stringify({t:'part',len}));
+      for(let o=0;o<len;o+=CH){
+        const buf=await f.slice(start+o,start+Math.min(o+CH,len)).arrayBuffer();
+        while(dc.bufferedAmount>HI){await sleep(15);if(dc.readyState!=='open')return}
+        dc.send(buf);sent+=buf.byteLength;r.up(sent)
+      }
+    }
+    r.up(f.size,true);dc.send(JSON.stringify({t:'end'}));
+  }
+};
+</script>
+</body>
+</html>
