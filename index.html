@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نقل ملفات مباشر بين الأجهزة</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#14262e;--mute:#5a6f78;--acc:#0b6e8a;--on:#fff;--line:#d5e0e6;--ok:#1b8a4b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1f;--card:#16252c;--ink:#e6eff2;--mute:#8aa1aa;--acc:#4cc3dd;--on:#06222a;--line:#26404a;--ok:#5fd68c}}
+:root[data-theme="dark"]{--bg:#0f1a1f;--card:#16252c;--ink:#e6eff2;--mute:#8aa1aa;--acc:#4cc3dd;--on:#06222a;--line:#26404a;--ok:#5fd68c}
+*{box-sizing:inherit}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,"Segoe UI",Tahoma,Arial,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;margin:8px 0 4px;letter-spacing:0}
+p{margin:0 0 12px;color:var(--mute)}
+.link{display:flex;align-items:center;gap:0;margin:18px 0 22px}
+.node{width:14px;height:14px;border-radius:50%;background:var(--line);transition:background .3s}
+.wire{flex:1;height:3px;background:var(--line);transition:background .3s}
+.on .node,.on .wire{background:var(--ok)}.wait .node,.wait .wire{background:var(--acc)}
+.lab{font-size:.85rem;color:var(--mute);margin-bottom:14px;min-height:1.7em}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;border-radius:8px;cursor:pointer}
+button.p,.tabs button.a{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+h2{font-size:1.05rem;margin:0 0 10px}
+textarea{width:100%;height:84px;font:12px/1.4 ui-monospace,Consolas,monospace;direction:ltr;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.hide{displa
